@@ -5,25 +5,34 @@ export default function App() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    // Check session
-    supabase.auth.getSession().then(({ data }) => {
+    const handleSession = async () => {
+      const { data } = await supabase.auth.getSession();
       const session = data.session;
+
       setUser(session?.user || null);
 
-      // 🔥 If logged in → redirect to mobile app
       if (session) {
-        window.location.href = "myapp://auth/callback";
-      }
-    });
+        const accessToken = session.access_token;
+        const refreshToken = session.refresh_token;
 
-    // Listen for auth changes
+        // 🔥 Send tokens to mobile app
+        window.location.href =
+          `myapp://auth/callback?access_token=${accessToken}&refresh_token=${refreshToken}`;
+      }
+    };
+
+    handleSession();
+
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setUser(session?.user || null);
 
-        // 🔥 Redirect when login happens
         if (session) {
-          window.location.href = "myapp://auth/callback";
+          const accessToken = session.access_token;
+          const refreshToken = session.refresh_token;
+
+          window.location.href =
+            `myapp://auth/callback?access_token=${accessToken}&refresh_token=${refreshToken}`;
         }
       }
     );
@@ -35,7 +44,6 @@ export default function App() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        // 🔴 IMPORTANT: use your Vercel URL here
         redirectTo:
           "https://interview-ai-simulator-frontend-axt.vercel.app",
       },
