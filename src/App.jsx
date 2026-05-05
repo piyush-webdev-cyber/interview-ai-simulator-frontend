@@ -5,13 +5,26 @@ export default function App() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
+    // Check session
     supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user || null);
+      const session = data.session;
+      setUser(session?.user || null);
+
+      // 🔥 If logged in → redirect to mobile app
+      if (session) {
+        window.location.href = "myapp://auth/callback";
+      }
     });
 
+    // Listen for auth changes
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setUser(session?.user || null);
+
+        // 🔥 Redirect when login happens
+        if (session) {
+          window.location.href = "myapp://auth/callback";
+        }
       }
     );
 
@@ -21,6 +34,11 @@ export default function App() {
   const loginWithGoogle = async () => {
     await supabase.auth.signInWithOAuth({
       provider: "google",
+      options: {
+        // 🔴 IMPORTANT: use your Vercel URL here
+        redirectTo:
+          "https://interview-ai-simulator-frontend-axt.vercel.app",
+      },
     });
   };
 
@@ -39,6 +57,7 @@ export default function App() {
       ) : (
         <>
           <p>Welcome: {user.email}</p>
+          <p>Redirecting to app...</p>
           <button onClick={logout}>Logout</button>
         </>
       )}
